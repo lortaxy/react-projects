@@ -1,11 +1,38 @@
 import axios from 'axios';
+import { useState } from 'react';
 import { formatMoney } from "../../utils/money";
 
 export function CartItemDetails({ cartItem, loadCart }) {
-  
+  const [beingUpdated, setBeingUpdated] = useState(false);
+  const [quantity, setQuantity] = useState(cartItem.quantity);
+
   const deleteCartItem = async () => {
     await axios.delete(`/api/cart-items/${cartItem.productId}`);
     await loadCart();
+  };
+
+  const updateQuantity = async () => {
+    if (beingUpdated) {
+      await axios.put(`/api/cart-items/${cartItem.productId}`, {
+        quantity: Number(quantity)
+      });
+      await loadCart();
+      setBeingUpdated(false);
+    } else {
+      setBeingUpdated(true);
+    }
+  }
+
+  const handleQuantityKeyDown = (event) => {
+    const keyPressed = event.key;
+
+    if (keyPressed === 'Enter') {
+      updateQuantity();
+
+    } else if (keyPressed === 'Escape') {
+      setQuantity(cartItem.quantity);
+      setBeingUpdated(false);
+    }
   };
 
   return (
@@ -22,9 +49,15 @@ export function CartItemDetails({ cartItem, loadCart }) {
         </div>
         <div className="product-quantity">
           <span>
-            Quantity: <span className="quantity-label">{cartItem.quantity}</span>
+            Quantity: {beingUpdated
+              ? <input type="text" value={quantity} onChange={(event) => {
+                setQuantity(event.target.value);
+              }} className="quantity-textbox" onKeyDown={handleQuantityKeyDown}/>
+            : <span className="quantity-label">{cartItem.quantity}</span>
+           }
           </span>
-          <span className="update-quantity-link link-primary">
+          <span className="update-quantity-link link-primary"
+            onClick={updateQuantity}>
             Update
           </span>
           <span className="delete-quantity-link link-primary"
